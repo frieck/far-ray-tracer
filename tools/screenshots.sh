@@ -25,6 +25,10 @@ SHOTS=(
   "bokeh|techniques/bokeh.far|768|"
   "models|techniques/models.far|256|"
   "still-life|still-life.far|256|--depth 5"
+  "christmas|christmas.far|256|"
+  "window-room|techniques/window-room.far|256|--exposure 8"
+  "fog-clouds|techniques/fog-clouds.far|192|"
+  "glowing-solids|techniques/glowing-solids.far|256|--bloom"
 )
 
 wanted=("$@")

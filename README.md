@@ -35,9 +35,35 @@ bugs and the gain from new techniques can be seen separately.
 | **Bokeh**: a six-bladed aperture | **Models**: an OBJ vase and a glTF table |
 | ![Still life: glassware, wine and fruit by a window](docs/images/still-life.jpg) | ![Glass and metal caustics from the physical sky](docs/images/environment-caustics.jpg) |
 | **Still life**: glassware, wine and fruit by a window at sunset | **Environment caustics**: sky light refracted by glass and reflected by metal |
+| ![A Christmas tree with lights, presents and glass baubles](docs/images/christmas.jpg) | ![A room lit by the sky through one window](docs/images/window-room.jpg) |
+| **Christmas**: a tree with 44 small lights, presents and baubles, out of focus | **Window room**: the sky through one window, with a light portal |
+| ![Morning mist among tree trunks](docs/images/fog-clouds.jpg) | ![A neon ring, tubes, a cube and a cone that light a room](docs/images/glowing-solids.jpg) |
+| **Fog clouds**: morning mist in puffs among tree trunks | **Glowing solids**: a neon ring, tubes, a cube and a cone light the room |
 
 Each image is an example in the app, rendered by `tools/screenshots.sh` with AgX Punchy and
 Denoise.
+
+## Features
+
+- **Rendering**: path tracing on the CPU or on the graphics card (Metal, DirectX 12 or
+  Vulkan), shown as it builds up; caustics from a photon map, denoising with Open Image
+  Denoise, and a render region for a part of the image.
+- **Materials**: GGX metals and plastics, clear coat, sheen and brushed metal, glass tinted
+  by depth, frosted or dispersive, subsurface scattering, and color, roughness, metallic, emission, bump,
+  normal and displacement maps.
+- **Light**: area, sphere and spot lights, IES profiles, glowing objects, HDR environments,
+  a physical sun and sky, and light portals for windows; power in watts and color by
+  temperature.
+- **Atmosphere**: fog, smoke shaped by noise and light shafts.
+- **Camera**: exposure, white balance, depth of field with shaped bokeh, lens and film
+  effects, tone mapping (Standard, AgX, AgX Punchy, ACES), `.cube` looks and bloom.
+- **Scene editing**: an outliner to add, duplicate, delete, rename and hide objects and
+  lights; gizmos to move, turn and scale them on the image; a quick 3D view and a free view
+  apart from the scene camera; undo; and Save Scene, which writes it all back to the file.
+- **Models**: OBJ, glTF and 3DS files, with their materials.
+- **Output**: PNG, or OpenEXR with the light before tone mapping and the denoiser's passes; a
+  command line renders the same scenes.
+- **Evolution**: the 2008 program and its fixed version, side by side with today's renderer.
 
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 How to work on the project, check changes, write the changelog and release is in
@@ -112,14 +138,15 @@ On macOS the result is `target/release/bundle/macos/Far Ray Tracer.app`. The sam
 work with Yarn.
 
 The settings panel works like a render app's property editor. The icons at its left pick a
-group: Render, Light, Camera, Image, Materials, System and Evolution. Each group holds sections
-that fold away and remember it; a feature that can be off, such as Depth of field or Caustics,
-has a check box in its section header, and settings few people change sit under the section's
-**Advanced**. Drag a number sideways to change it (Shift for fine steps), or click it to type
-a value; hovering a setting explains it. A drag stays within the usual range, but a typed
-value can go beyond it, and the field turns amber to show it. Settings with a real limit keep
-it: roughness, metallic and the layers stay in 0 to 1, IOR in 1 to 3, threads up to the cores,
-and nothing that cannot be negative goes below zero. **Search settings** finds any setting in every group.
+group: Render, Object, Light, Camera, Image, Materials, System and Evolution. Each group holds
+sections that fold away and remember it; a feature that can be off, such as Depth of field or
+Caustics, has a check box in its section header, and settings few people change sit under the
+section's **Advanced**. Drag a number sideways to change it (Shift for fine steps), or click
+it to type a value; hovering a setting explains it. A drag stays within the usual range, but a
+typed value can go beyond it, and the field turns amber to show it. Settings with a real limit
+keep it: roughness, metallic and the layers stay in 0 to 1, IOR in 1 to 3, threads up to the
+cores, and nothing that cannot be negative goes below zero. **Search settings** finds any
+setting in every group.
 
 **Render > Sampling** also has **Reflection depth** and **Glass depth**, limits within Ray
 depth for mirror and glossy reflections and for crossings of glass: glassware seen through
@@ -153,15 +180,16 @@ its passes: the denoised light as R, G and B with the noisy light as `noisy.R`, 
 and `depth` (the distance along each camera ray), the names Blender and Nuke read. The light
 is the exposed light the display shows; pixels a region left out are black.
 
-**File > Save Scene** writes the scene with the edits made in the app: the camera, depth of
-field and bokeh, the environment (HDR or sky), material edits and the render settings
-(quality, size, the camera's exposure, white balance, lens and film, tone mapping, denoise,
-bloom, indirect light and caustics), which
-are restored when it opens again. Everything else in the file stays as it was. A scene saved
-to another folder keeps finding its images, models and IES files: the paths are rewritten, and
-a `data_folder` field points at the folder of images and meshes. The examples and models
-opened on their own are saved as new files. Edits to the materials inside an OBJ or glTF file
-are saved in the scene, in the model's `parts`; the model file stays as it is.
+**File > Save Scene** writes the scene with the edits made in the app: the objects and lights
+added, moved, changed, renamed or deleted, the camera, depth of field and bokeh, the
+environment (HDR or sky), the fog, material edits and the render settings (quality, size, the
+camera's exposure, white balance, lens and film, tone mapping, denoise, bloom, indirect light
+and caustics), which are restored when it opens again. Everything else in the file stays as it
+was. A scene saved to another folder keeps finding its images, models and IES files: the paths
+are rewritten, and a `data_folder` field points at the folder of images and meshes. The
+examples and models opened on their own are saved as new files. Edits to the materials inside
+an OBJ or glTF file are saved in the scene, in the model's `parts`; the model file stays as it
+is.
 
 ## Command line
 
@@ -878,34 +906,7 @@ Rules for all scenes:
 - Bounds normally grow to fit the scene. An optional `bounds: [[min_x, min_y, min_z],
   [max_x, max_y, max_z]]` preserves the original KD-Tree volume for historical scenes.
 
-## Known limits
-
-- Only macOS on Apple Silicon has been tested. The Windows build is unverified, including
-  Open Image Denoise on Windows and the translucent window.
-- There is no build for Intel Macs since 3.0.0-rc.2.
-- The builds are not signed with a developer certificate: macOS and Windows ask before the
-  first launch (see the release notes).
-- Lights, objects and volumes are edited in the scene file; the app edits the camera,
-  environment, materials and render settings.
-- Memory grows with the image: about 700 MB at 4096 × 4096 with Denoise, and about 2.6 GB at
-  the largest size, 8192 × 8192. Caustics take at most 50 million photons and a model at most
-  20 million triangles.
-- Volumes with noise are slow. CPU caustic photons come from rectangular and legacy
-  lights, HDRI maps and the physical sky, but not modern spherical lights or spotlights.
-  Photon tracing does not account for volumes or support infinite reflective grounds
-  as environment caustic sources.
-- The C++ reference reads `.far` scenes containing spheres, planes and meshes; it reports
-  unsupported modern primitives and lights explicitly. Its JSON loader uses vendored
-  nlohmann/json 3.12.0. It keeps its original Portuguese comments and file
-  names, since it is the historical baseline.
-- The C++ reference needs `sips`, so `npm run validate` runs on macOS only.
-- Only the last object of a `.3ds` file is loaded, as in the original.
-
-## License
-
-Copyright (c) 2026 [FARSystems](https://farsystems.com.br). Released under the MIT
-license: see [LICENSE](LICENSE). Parts of the project come from third parties and are
-listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Enhanced rendering
 
 ### GGX materials (Enhanced)
 
@@ -1491,3 +1492,32 @@ lights, reflects and shows in the background exactly like an HDR image, sampled 
 importance; the sun's disk is scaled so it sends the sun's light at any map resolution. A
 white matte surface facing the sun at noon shows about 1. **File > Open Example > Techniques
 > Sun and sky** shows a courtyard late in the afternoon.
+
+## Known limits
+
+- Only macOS on Apple Silicon has been tested. The Windows build is unverified, including
+  Open Image Denoise on Windows and the translucent window.
+- There is no build for Intel Macs since 3.0.0-rc.2.
+- The builds are not signed with a developer certificate: macOS and Windows ask before the
+  first launch (see the release notes).
+- The outliner adds spheres, boxes, cylinders, cones, tori, planes, models and lights; a
+  ground, tubes, volumes and 3DS meshes are added in the scene file, and edited in the app.
+- Memory grows with the image: about 700 MB at 4096 × 4096 with Denoise, and about 2.6 GB at
+  the largest size, 8192 × 8192. Caustics take at most 50 million photons and a model at most
+  20 million triangles.
+- Volumes with noise are slow. Caustic photons come from area lights, 2008 point lights,
+  HDRI maps and the physical sky, but not from sphere lights, spotlights or glowing objects.
+  Photon tracing does not account for volumes or support infinite reflective grounds
+  as environment caustic sources.
+- The C++ reference reads `.far` scenes containing spheres, planes and meshes; it reports
+  unsupported modern primitives and lights explicitly. Its JSON loader uses vendored
+  nlohmann/json 3.12.0. It keeps its original Portuguese comments and file
+  names, since it is the historical baseline.
+- The C++ reference needs `sips`, so `npm run validate` runs on macOS only.
+- Only the last object of a `.3ds` file is loaded, as in the original.
+
+## License
+
+Copyright (c) 2026 [FARSystems](https://farsystems.com.br). Released under the MIT
+license: see [LICENSE](LICENSE). Parts of the project come from third parties and are
+listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
