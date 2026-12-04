@@ -69,6 +69,13 @@ the end.
 The CPU engine stays the reference and the fallback; the GPU renders every example within
 noise of it.
 
+- [ ] **The shader refused on CI's Apple Silicon Macs**: the virtual Macs of GitHub's
+  `macos-latest` (macOS 15) now and then fail to compile the shader for a scene
+  ("Compilation failed", with no detail), even after the second try; the last time it was the
+  Still life, which uses most features. The same commit passes on another run, and the M4 Max
+  on macOS 27 never fails. Find out whether a real Mac on macOS 15 refuses it too: if so, it
+  is a bug for those users, and the kernel may need to be smaller for the scenes that use
+  most features. Medium.
 - [ ] **Adaptive sampling on the GPU**. Medium.
 - [ ] **What is left on the CPU**: more than eight volumes, and tracing caustic photons, quick
   there; after a GPU render the Photon map panel does not report lookups, which the card does
